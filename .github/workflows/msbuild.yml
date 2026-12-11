@@ -8,8 +8,10 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: 1. 拉取当前仓库源码
+      - name: 1. 拉取当前仓库源码（包含完整提交历史）
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 2. 拉取并合并 PR #25（多环境与高刷屏兼容修复）
         run: |
