@@ -1,44 +1,31 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-name: MSBuild
+name: Build BeiDou-ijl15 with PR25
 
 on:
-  push:
-    branches: [ "BeiDou" ]
-  pull_request:
-    branches: [ "BeiDou" ]
-
-env:
-  # Path to the solution file relative to the root of the project.
-  SOLUTION_FILE_PATH: .
-
-  # Configuration type to build.
-  # You can convert this to a build matrix if you need coverage of multiple configuration types.
-  # https://docs.github.com/actions/learn-github-actions/managing-complex-workflows#using-a-build-matrix
-  BUILD_CONFIGURATION: Release+x86
-
-permissions:
-  contents: read
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
 
     steps:
-    - uses: actions/checkout@v4
+      - name: 1. 拉取当前仓库源码
+        uses: actions/checkout@v4
 
-    - name: Add MSBuild to PATH
-      uses: microsoft/setup-msbuild@v1.0.2
+      - name: 2. 拉取并合并 PR #25（多环境与高刷屏兼容修复）
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git fetch https://github.com/BeiDouMS/BeiDou-ijl15.git pull/25/head:pr25
+          git merge pr25 --no-edit
 
-    - name: Restore NuGet packages
-      working-directory: ${{env.GITHUB_WORKSPACE}}
-      run: nuget restore ${{env.SOLUTION_FILE_PATH}}
+      - name: 3. 配置 MSBuild 编译环境
+        uses: microsoft/setup-msbuild@v2
 
-    - name: Build
-      working-directory: ${{env.GITHUB_WORKSPACE}}
-      # Add additional options to the MSBuild command line here (like platform or verbosity level).
-      # See https://docs.microsoft.com/visualstudio/msbuild/msbuild-command-line-reference
-      run: msbuild /m /p:Configuration=${{env.BUILD_CONFIGURATION}} ${{env.SOLUTION_FILE_PATH}}
+      - name: 4. 编译 Release x86 版本的 ijl15.dll
+        run: msbuild ezorsia.sln /p:Configuration=Release /p:Platform=x86 /p:PlatformToolset=v143 /m
+
+      - name: 5. 打包上传编译好的 ijl15.dll
+        uses: actions/upload-artifact@v4
+        with:
+          name: ijl15-dll
+          path: "**/ijl15.dll"
